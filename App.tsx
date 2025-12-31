@@ -7,6 +7,7 @@ import StatsSummary from './components/StatsSummary';
 import ResultChecker from './components/ResultChecker';
 import RegistrationForm from './components/RegistrationForm';
 import EmailSimulationModal from './components/EmailSimulationModal';
+import PaymentCheckout from './components/PaymentCheckout';
 
 const App: React.FC = () => {
   const [user, setUser] = useState<User | null>(() => {
@@ -19,7 +20,7 @@ const App: React.FC = () => {
     return saved ? JSON.parse(saved) : [];
   });
   
-  const [activeTab, setActiveTab] = useState<'bets' | 'checker'>('bets');
+  const [activeTab, setActiveTab] = useState<'bets' | 'checker' | 'payment'>('bets');
   const [showEmailModal, setShowEmailModal] = useState(false);
 
   useEffect(() => {
@@ -54,7 +55,13 @@ const App: React.FC = () => {
       localStorage.clear();
       setUser(null);
       setBets([]);
+      setActiveTab('bets');
     }
+  };
+
+  const finishPayment = () => {
+    setShowEmailModal(true);
+    setActiveTab('bets');
   };
 
   const duplicates = useMemo(() => {
@@ -97,30 +104,34 @@ const App: React.FC = () => {
       </header>
 
       <main className="max-w-4xl mx-auto px-4 -mt-6">
-        {/* Dashboard Cards */}
-        <StatsSummary totalBets={bets.length} totalPrice={bets.length * MEGA_SENA_PRICE} />
+        {/* Dashboard Cards - Only visible if not in payment view */}
+        {activeTab !== 'payment' && (
+          <>
+            <StatsSummary totalBets={bets.length} totalPrice={bets.length * MEGA_SENA_PRICE} />
 
-        {/* Tab Selection */}
-        <div className="flex bg-white rounded-xl shadow-sm p-1 mt-6 mb-6">
-          <button
-            onClick={() => setActiveTab('bets')}
-            className={`flex-1 py-3 text-sm font-semibold rounded-lg transition-all ${
-              activeTab === 'bets' ? 'bg-emerald-600 text-white shadow-md' : 'text-slate-500 hover:bg-slate-50'
-            }`}
-          >
-            Lançar Apostas
-          </button>
-          <button
-            onClick={() => setActiveTab('checker')}
-            className={`flex-1 py-3 text-sm font-semibold rounded-lg transition-all ${
-              activeTab === 'checker' ? 'bg-emerald-600 text-white shadow-md' : 'text-slate-500 hover:bg-slate-50'
-            }`}
-          >
-            Conferir Resultado
-          </button>
-        </div>
+            {/* Tab Selection */}
+            <div className="flex bg-white rounded-xl shadow-sm p-1 mt-6 mb-6">
+              <button
+                onClick={() => setActiveTab('bets')}
+                className={`flex-1 py-3 text-sm font-semibold rounded-lg transition-all ${
+                  activeTab === 'bets' ? 'bg-emerald-600 text-white shadow-md' : 'text-slate-500 hover:bg-slate-50'
+                }`}
+              >
+                Lançar Apostas
+              </button>
+              <button
+                onClick={() => setActiveTab('checker')}
+                className={`flex-1 py-3 text-sm font-semibold rounded-lg transition-all ${
+                  activeTab === 'checker' ? 'bg-emerald-600 text-white shadow-md' : 'text-slate-500 hover:bg-slate-50'
+                }`}
+              >
+                Conferir Resultado
+              </button>
+            </div>
+          </>
+        )}
 
-        {activeTab === 'bets' ? (
+        {activeTab === 'bets' && (
           <div className="space-y-6">
             <section className="bg-white rounded-2xl shadow-xl p-6 border border-slate-100">
               <h2 className="text-xl font-bold mb-4 text-slate-800">Nova Aposta (R$ {MEGA_SENA_PRICE.toFixed(2)})</h2>
@@ -140,10 +151,13 @@ const App: React.FC = () => {
                         Limpar
                       </button>
                       <button 
-                        onClick={() => setShowEmailModal(true)}
-                        className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-lg transition-all active:scale-95"
+                        onClick={() => setActiveTab('payment')}
+                        className="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2.5 rounded-xl text-sm font-bold shadow-lg transition-all active:scale-95 flex items-center gap-2"
                       >
-                        Finalizar e Confirmar
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+                        </svg>
+                        Ir para Pagamento
                       </button>
                     </>
                   )}
@@ -152,8 +166,18 @@ const App: React.FC = () => {
               <BetList bets={bets} onRemove={removeBet} duplicates={duplicates} />
             </section>
           </div>
-        ) : (
-          <ResultChecker bets={bets} />
+        )}
+
+        {activeTab === 'checker' && <ResultChecker bets={bets} />}
+
+        {activeTab === 'payment' && (
+          <div className="mt-8">
+            <PaymentCheckout 
+              bets={bets} 
+              onConfirm={finishPayment} 
+              onBack={() => setActiveTab('bets')} 
+            />
+          </div>
         )}
       </main>
 
